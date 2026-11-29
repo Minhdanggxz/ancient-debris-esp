@@ -17,7 +17,7 @@ import net.minecraft.world.chunk.WorldChunk;
 import java.util.*;
 
 public class Debris {
-    public static final int RADIUS = 256;
+    public static final int RADIUS = 100;
 
     public static boolean enabled = true;
     public static boolean sound = true;          // phím L bật/tắt
