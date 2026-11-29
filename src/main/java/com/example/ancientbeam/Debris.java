@@ -7,7 +7,6 @@ import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.minecraft.client.world.ClientWorld;
-import net.minecraft.registry.tag.FluidTags;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
@@ -19,14 +18,12 @@ import java.util.*;
 
 public class Debris {
     public static final int RADIUS = 256;
-    public static final int LAVA_WARN = 40; // số block lava trong hộp 11x11x11 quanh người chơi
 
     public static boolean enabled = true;
     public static boolean sound = true;          // phím L bật/tắt
     public static final float SOUND_VOLUME = 1.0f;
     public static int mined = 0;
     public static int seen = 0;
-    public static boolean lavaNear = false;
     public static final List<Cluster> clusters = new ArrayList<>();
     public static final List<BlockPos> fakes = new ArrayList<>(); // debris giả (anti-xray): kề quặng thạch anh/vàng nether
 
@@ -84,7 +81,6 @@ public class Debris {
         if (!enabled) return;
         tick++;
         if (tick % 40 == 1) scan(mc);
-        if (tick % 20 == 0) lava(mc);
         Vec3d pp = mc.player.getPos();
         for (Cluster c : clusters) c.dist = c.center.distanceTo(pp);
         clusters.sort(Comparator.comparingDouble(c -> c.dist));
@@ -199,12 +195,4 @@ public class Debris {
         }
         return false;
     }
-
-    private static void lava(MinecraftClient mc) {
-        BlockPos p = mc.player.getBlockPos();
-        int n = 0;
-        for (int x = -5; x <= 5; x++) for (int y = -5; y <= 5; y++) for (int z = -5; z <= 5; z++)
-            if (mc.world.getFluidState(p.add(x, y, z)).isIn(FluidTags.LAVA)) n++;
-        lavaNear = n >= LAVA_WARN;
     }
-                }
