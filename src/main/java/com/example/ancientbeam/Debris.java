@@ -29,7 +29,7 @@ public class Debris {
     public static int mined = 0;
     public static int seen = 0;
     public static final List<Cluster> clusters = new ArrayList<>();
-    public static final List<Box> items = new ArrayList<>(); // ancient debris dạng item rơi trên đất
+    public static final List<ItemEntity> items = new ArrayList<>(); // ancient debris dạng item rơi trên đất
     public static final List<BlockPos> fakes = new ArrayList<>(); // debris giả (anti-xray): kề quặng thạch anh/vàng nether
 
     private static long selKey = Long.MIN_VALUE;
@@ -96,9 +96,9 @@ public class Debris {
         double r2i = (double) RADIUS * RADIUS;
         for (Entity e : mc.world.getEntities()) {
             if (e instanceof ItemEntity ie && ie.getStack().isOf(Items.ANCIENT_DEBRIS) && ie.squaredDistanceTo(mc.player) <= r2i)
-                items.add(ie.getBoundingBox());
+                items.add(ie);
         }
-        items.sort(Comparator.comparingDouble(bx -> bx.getCenter().squaredDistanceTo(pp)));
+        items.sort(Comparator.comparingDouble(it -> it.squaredDistanceTo(pp)));
     }
 
     private static void scan(MinecraftClient mc) {
