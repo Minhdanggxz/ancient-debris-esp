@@ -7,6 +7,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
@@ -24,6 +25,7 @@ public class DebrisRenderer {
         if (ms == null) { ms = new MatrixStack(); ms.multiplyPositionMatrix(ctx.positionMatrix()); }
         Camera cam = ctx.camera();
         Vec3d c0 = cam.getPos();
+        float td = mc.getRenderTickCounter().getTickDelta(false); // nội suy để item di chuyển mượt
         Matrix4f m = ms.peek().getPositionMatrix();
         Debris.Cluster sel = Debris.selected();
         List<Debris.Cluster> cl = Debris.clusters;
@@ -55,7 +57,9 @@ public class DebrisRenderer {
             box(q, m, fx - 0.01f, fy - 0.01f, fz - 0.01f, fx + 1.01f, fy + 1.01f, fz + 1.01f, 1f, 0.1f, 0.1f, 0.5f);
         }
         // item ancient debris rơi dưới đất: khung xanh xuyên tường (cùng màu ESP)
-        for (Box ib : Debris.items) {
+        for (ItemEntity ie : Debris.items) {
+            if (ie.isRemoved()) continue;
+            Box ib = lerpedBox(ie, td);
             box(q, m, (float) (ib.minX - c0.x) - 0.05f, (float) (ib.minY - c0.y) - 0.05f, (float) (ib.minZ - c0.z) - 0.05f,
                     (float) (ib.maxX - c0.x) + 0.05f, (float) (ib.maxY - c0.y) + 0.05f, (float) (ib.maxZ - c0.z) + 0.05f,
                     0.3f, 0.85f, 1f, 0.25f);
@@ -81,7 +85,9 @@ public class DebrisRenderer {
             l.vertex(m, (float) (fb.getX() + 0.5 - c0.x), (float) (fb.getY() + 0.5 - c0.y), (float) (fb.getZ() + 0.5 - c0.z)).color(1f, 0.15f, 0.15f, 0.9f);
         }
         int itn = 0;
-        for (Box ib : Debris.items) {
+        for (ItemEntity ie : Debris.items) {
+            if (ie.isRemoved()) continue;
+            Box ib = lerpedBox(ie, td);
             float x0 = (float) (ib.minX - c0.x) - 0.05f, y0 = (float) (ib.minY - c0.y) - 0.05f, z0 = (float) (ib.minZ - c0.z) - 0.05f;
             float x1 = (float) (ib.maxX - c0.x) + 0.05f, y1 = (float) (ib.maxY - c0.y) + 0.05f, z1 = (float) (ib.maxZ - c0.z) + 0.05f;
             edges(l, m, x0, y0, z0, x1, y1, z1, 0.3f, 0.85f, 1f, 1f);
@@ -117,6 +123,12 @@ public class DebrisRenderer {
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
+    }
+
+    private static Box lerpedBox(ItemEntity ie, float td) {
+        Vec3d lp = ie.getLerpedPos(td);
+        Vec3d p = ie.getPos();
+        return ie.getBoundingBox().offset(lp.x - p.x, lp.y - p.y, lp.z - p.z);
     }
 
     private static void edges(BufferBuilder l, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
