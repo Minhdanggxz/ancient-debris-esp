@@ -14,12 +14,17 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class DebrisRenderer {
     public static void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Debris.enabled || mc.player == null || (Debris.clusters.isEmpty() && Debris.fakes.isEmpty() && Debris.items.isEmpty())) return;
+        if (!Debris.enabled || mc.player == null) return;
+        // item có thể vừa bị nhặt/biến mất giữa 2 tick -> lọc lại, tránh buffer rỗng gây crash
+        List<ItemEntity> liveItems = new ArrayList<>();
+        for (ItemEntity li : Debris.items) if (!li.isRemoved()) liveItems.add(li);
+        if (Debris.clusters.isEmpty() && Debris.fakes.isEmpty() && liveItems.isEmpty()) return;
 
         MatrixStack ms = ctx.matrixStack();
         if (ms == null) { ms = new MatrixStack(); ms.multiplyPositionMatrix(ctx.positionMatrix()); }
@@ -57,7 +62,7 @@ public class DebrisRenderer {
             box(q, m, fx - 0.01f, fy - 0.01f, fz - 0.01f, fx + 1.01f, fy + 1.01f, fz + 1.01f, 1f, 0.1f, 0.1f, 0.5f);
         }
         // item ancient debris rơi dưới đất: khung xanh xuyên tường (cùng màu ESP)
-        for (ItemEntity ie : Debris.items) {
+        for (ItemEntity ie : liveItems) {
             if (ie.isRemoved()) continue;
             Box ib = lerpedBox(ie, td);
             box(q, m, (float) (ib.minX - c0.x) - 0.05f, (float) (ib.minY - c0.y) - 0.05f, (float) (ib.minZ - c0.z) - 0.05f,
@@ -85,7 +90,7 @@ public class DebrisRenderer {
             l.vertex(m, (float) (fb.getX() + 0.5 - c0.x), (float) (fb.getY() + 0.5 - c0.y), (float) (fb.getZ() + 0.5 - c0.z)).color(1f, 0.15f, 0.15f, 0.9f);
         }
         int itn = 0;
-        for (ItemEntity ie : Debris.items) {
+        for (ItemEntity ie : liveItems) {
             if (ie.isRemoved()) continue;
             Box ib = lerpedBox(ie, td);
             float x0 = (float) (ib.minX - c0.x) - 0.05f, y0 = (float) (ib.minY - c0.y) - 0.05f, z0 = (float) (ib.minZ - c0.z) - 0.05f;
