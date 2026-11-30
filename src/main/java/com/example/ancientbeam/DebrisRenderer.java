@@ -131,9 +131,11 @@ public class DebrisRenderer {
     }
 
     private static Box lerpedBox(ItemEntity ie, float td) {
-        Vec3d lp = ie.getLerpedPos(td);
-        Vec3d p = ie.getPos();
-        return ie.getBoundingBox().offset(lp.x - p.x, lp.y - p.y, lp.z - p.z);
+        // cùng cách tính với vanilla/Meteor: nội suy từ lastRender -> vị trí hiện tại
+        double lx = MathHelper.lerp(td, ie.lastRenderX, ie.getX());
+        double ly = MathHelper.lerp(td, ie.lastRenderY, ie.getY());
+        double lz = MathHelper.lerp(td, ie.lastRenderZ, ie.getZ());
+        return ie.getBoundingBox().offset(lx - ie.getX(), ly - ie.getY(), lz - ie.getZ());
     }
 
     private static void edges(BufferBuilder l, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
