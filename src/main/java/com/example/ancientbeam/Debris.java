@@ -2,6 +2,10 @@ package com.example.ancientbeam;
 
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.Box;
+import net.minecraft.item.Items;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.Entity;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
@@ -17,7 +21,7 @@ import net.minecraft.world.chunk.WorldChunk;
 import java.util.*;
 
 public class Debris {
-    public static final int RADIUS = 100;
+    public static final int RADIUS = 256;
 
     public static boolean enabled = true;
     public static boolean sound = true;          // phím L bật/tắt
@@ -25,6 +29,7 @@ public class Debris {
     public static int mined = 0;
     public static int seen = 0;
     public static final List<Cluster> clusters = new ArrayList<>();
+    public static final List<Box> items = new ArrayList<>(); // ancient debris dạng item rơi trên đất
     public static final List<BlockPos> fakes = new ArrayList<>(); // debris giả (anti-xray): kề quặng thạch anh/vàng nether
 
     private static long selKey = Long.MIN_VALUE;
@@ -75,7 +80,7 @@ public class Debris {
         if (mc.world == null || mc.player == null) { lastWorld = null; return; }
         if (mc.world != lastWorld) {
             lastWorld = mc.world;
-            known.clear(); notified.clear(); clusters.clear(); fakes.clear();
+            known.clear(); notified.clear(); clusters.clear(); fakes.clear(); items.clear();
             mined = 0; seen = 0; selKey = Long.MIN_VALUE;
         }
         if (!enabled) return;
@@ -85,6 +90,15 @@ public class Debris {
         for (Cluster c : clusters) c.dist = c.center.distanceTo(pp);
         clusters.sort(Comparator.comparingDouble(c -> c.dist));
         fakes.sort(Comparator.comparingDouble(f -> Vec3d.ofCenter(f).squaredDistanceTo(pp)));
+
+        // ancient debris dạng item rơi dưới đất
+        items.clear();
+        double r2i = (double) RADIUS * RADIUS;
+        for (Entity e : mc.world.getEntities()) {
+            if (e instanceof ItemEntity ie && ie.getStack().isOf(Items.ANCIENT_DEBRIS) && ie.squaredDistanceTo(mc.player) <= r2i)
+                items.add(ie.getBoundingBox());
+        }
+        items.sort(Comparator.comparingDouble(bx -> bx.getCenter().squaredDistanceTo(pp)));
     }
 
     private static void scan(MinecraftClient mc) {
@@ -195,4 +209,4 @@ public class Debris {
         }
         return false;
     }
-    }
+}
