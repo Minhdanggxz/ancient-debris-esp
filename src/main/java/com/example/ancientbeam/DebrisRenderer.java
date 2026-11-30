@@ -30,7 +30,7 @@ public class DebrisRenderer {
         if (ms == null) { ms = new MatrixStack(); ms.multiplyPositionMatrix(ctx.positionMatrix()); }
         Camera cam = ctx.camera();
         Vec3d c0 = cam.getPos();
-        float td = mc.getRenderTickCounter().getTickDelta(false); // nội suy để item di chuyển mượt
+        float td = mc.getRenderTickCounter().getTickDelta(true); // nội suy để item di chuyển mượt
         Matrix4f m = ms.peek().getPositionMatrix();
         Debris.Cluster sel = Debris.selected();
         List<Debris.Cluster> cl = Debris.clusters;
@@ -74,7 +74,10 @@ public class DebrisRenderer {
         // --- tracer (xanh: debris thật, đỏ: nghi giả) ---
         RenderSystem.lineWidth(2f);
         BufferBuilder l = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
-        Vec3d look = mc.player.getRotationVec(1f).multiply(0.4);
+        // điểm bắt đầu tracer: 1 block phía trước camera theo góc camera thật (giống RenderUtils.center của Meteor)
+        Vec3d look = new Vec3d(0, 0, 1)
+                .rotateX(-cam.getPitch() * MathHelper.RADIANS_PER_DEGREE)
+                .rotateY(-cam.getYaw() * MathHelper.RADIANS_PER_DEGREE);
         int n = 0;
         for (Debris.Cluster c : cl) {
             if (n++ >= 8) break;
