@@ -8,6 +8,7 @@ import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
@@ -17,7 +18,7 @@ import java.util.List;
 public class DebrisRenderer {
     public static void render(WorldRenderContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (!Debris.enabled || mc.player == null || (Debris.clusters.isEmpty() && Debris.fakes.isEmpty())) return;
+        if (!Debris.enabled || mc.player == null || (Debris.clusters.isEmpty() && Debris.fakes.isEmpty() && Debris.items.isEmpty())) return;
 
         MatrixStack ms = ctx.matrixStack();
         if (ms == null) { ms = new MatrixStack(); ms.multiplyPositionMatrix(ctx.positionMatrix()); }
@@ -53,6 +54,12 @@ public class DebrisRenderer {
             float fx = (float) (fb.getX() - c0.x), fy = (float) (fb.getY() - c0.y), fz = (float) (fb.getZ() - c0.z);
             box(q, m, fx - 0.01f, fy - 0.01f, fz - 0.01f, fx + 1.01f, fy + 1.01f, fz + 1.01f, 1f, 0.1f, 0.1f, 0.5f);
         }
+        // item ancient debris rơi dưới đất: khung xanh xuyên tường (cùng màu ESP)
+        for (Box ib : Debris.items) {
+            box(q, m, (float) (ib.minX - c0.x) - 0.05f, (float) (ib.minY - c0.y) - 0.05f, (float) (ib.minZ - c0.z) - 0.05f,
+                    (float) (ib.maxX - c0.x) + 0.05f, (float) (ib.maxY - c0.y) + 0.05f, (float) (ib.maxZ - c0.z) + 0.05f,
+                    0.3f, 0.85f, 1f, 0.25f);
+        }
         BufferRenderer.drawWithGlobalProgram(q.end());
 
         // --- tracer (xanh: debris thật, đỏ: nghi giả) ---
@@ -72,6 +79,16 @@ public class DebrisRenderer {
             if (fn++ >= 8) break;
             l.vertex(m, (float) look.x, (float) look.y, (float) look.z).color(1f, 0.15f, 0.15f, 0.9f);
             l.vertex(m, (float) (fb.getX() + 0.5 - c0.x), (float) (fb.getY() + 0.5 - c0.y), (float) (fb.getZ() + 0.5 - c0.z)).color(1f, 0.15f, 0.15f, 0.9f);
+        }
+        int itn = 0;
+        for (Box ib : Debris.items) {
+            float x0 = (float) (ib.minX - c0.x) - 0.05f, y0 = (float) (ib.minY - c0.y) - 0.05f, z0 = (float) (ib.minZ - c0.z) - 0.05f;
+            float x1 = (float) (ib.maxX - c0.x) + 0.05f, y1 = (float) (ib.maxY - c0.y) + 0.05f, z1 = (float) (ib.maxZ - c0.z) + 0.05f;
+            edges(l, m, x0, y0, z0, x1, y1, z1, 0.3f, 0.85f, 1f, 1f);
+            if (itn++ < 8) {
+                l.vertex(m, (float) look.x, (float) look.y, (float) look.z).color(0.3f, 0.8f, 1f, 1f);
+                l.vertex(m, (x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f).color(0.3f, 0.8f, 1f, 1f);
+            }
         }
         BufferRenderer.drawWithGlobalProgram(l.end());
 
@@ -100,6 +117,16 @@ public class DebrisRenderer {
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         RenderSystem.enableDepthTest();
+    }
+
+    private static void edges(BufferBuilder l, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
+                              float r, float g, float b, float a) {
+        float[][] c = {{x0, y0, z0}, {x1, y0, z0}, {x1, y0, z1}, {x0, y0, z1}, {x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}};
+        int[][] e = {{0, 1}, {1, 2}, {2, 3}, {3, 0}, {4, 5}, {5, 6}, {6, 7}, {7, 4}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+        for (int[] i : e) {
+            l.vertex(m, c[i[0]][0], c[i[0]][1], c[i[0]][2]).color(r, g, b, a);
+            l.vertex(m, c[i[1]][0], c[i[1]][1], c[i[1]][2]).color(r, g, b, a);
+        }
     }
 
     private static void box(BufferBuilder b, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1,
